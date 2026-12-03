@@ -2217,7 +2217,7 @@ function listenInProgress(file){
   try{ const n=localStorage.getItem('bn_name')||''; return !!localStorage.getItem('bnls_prog:'+file+':'+n); }catch(e){ return false; }
 }
 /* 회차 단추 — 끝낸 회차엔 완료 도장을 찍고, 다시 누르면 한 번 물어본다 */
-const LISTEN_Q = '?v=20261118';          /* 바뀐 듣기 파일이 폰에서 바로 뜨게 */
+const LISTEN_Q = '?v=20261204';          /* 바뀐 듣기 파일이 폰에서 바로 뜨게 */
 function listenBtn(file, label){
   const done=listenDone(file), prog=listenInProgress(file);
   const mark=done ? ((done.score===''||done.score===null||done.score===undefined) ? '완료' : '완료 '+done.score+'점') : '';
@@ -2322,9 +2322,56 @@ function openListenMid(){
   bnFiles(function(){ openListenMid(); });
 }
 
+/* 봄날 듣기 · 고등 — 회차가 더 나오면 rounds 숫자만 올리면 된다 (01회가 가장 최근 기출) */
+const LISTEN_HIGH = [
+  {grade:1, code:'h1', rounds:22},
+  {grade:2, code:'h2', rounds:0},
+  {grade:3, code:'h3', rounds:0},
+];
+function openListenHigh(){
+  const wrap=document.getElementById('listen-list'); wrap.innerHTML='';
+  LISTEN_HIGH.forEach(function(b, gi){
+    const card=document.createElement('div');
+    card.style.cssText="background:#fdf8f2;border:1px solid #e8e3dd;border-radius:16px;margin-bottom:12px;overflow:hidden;";
+    const head=document.createElement('button'); head.type='button';
+    head.style.cssText="display:flex;justify-content:space-between;align-items:center;width:100%;padding:16px 18px;background:none;border:none;cursor:pointer;font-family:inherit;text-align:left;";
+    head.innerHTML='<span style="font-family:\'Black Han Sans\',sans-serif;font-size:1.05rem;color:#2a2a2a">고'+b.grade+'</span>'
+      +'<span style="font-size:.78rem;color:#a09890" class="arw"></span>';
+    const body=document.createElement('div'); body.style.cssText="padding:0 16px 16px;";
+    if(!b.rounds){
+      const n=document.createElement('div');
+      n.style.cssText="font-size:.8rem;color:#a09890;padding:4px 2px 8px;";
+      n.textContent='아직 올라온 회차가 없어요 — 곧 열립니다';
+      body.appendChild(n);
+    } else {
+      const t=document.createElement('div');
+      t.style.cssText="font-size:.8rem;font-weight:700;color:#7a7570;margin:6px 2px 8px;";
+      t.textContent='듣기평가 모의고사 · '+b.rounds+'회 (01회가 가장 최근)';
+      body.appendChild(t);
+      const grid=document.createElement('div');
+      grid.style.cssText="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:4px;";
+      for(let r=1;r<=b.rounds;r++){
+        const file='bomnallistening_'+b.code+'_'+('0'+r).slice(-2);
+        grid.appendChild(listenBtn(file, ('0'+r).slice(-2)+'회'));
+      }
+      body.appendChild(grid);
+    }
+    let open = gi===0;
+    function sync(){ body.style.display=open?'block':'none';
+      head.querySelector('.arw').textContent=open?'접기 ▲':(b.rounds?('펼치기 ▼ '+b.rounds+'회'):'준비 중'); }
+    head.onclick=function(){ open=!open; sync(); };
+    sync(); card.appendChild(head); card.appendChild(body); wrap.appendChild(card);
+  });
+  const bn=document.getElementById('listen-banner');
+  if(bn) bn.textContent='🎧 봄날 듣기 · 고등';
+  goStep('screen-listen');
+  bnFiles(function(){ openListenHigh(); });
+}
+
 const LISTENING_LEVELS = [
   {title:'초등 듣기평가', sub:'학년 → 학기 → 회차 선택', badge:'초등', onClick:function(){ openListen(); }},
   {title:'중등 듣기평가', sub:'학년 → 회차 선택 · 20문항 5지선다', badge:'중등', onClick:function(){ openListenMid(); }},
+  {title:'고등 듣기평가', sub:'학년 → 회차 선택 · 20문항 5지선다', badge:'고등', onClick:function(){ openListenHigh(); }},
 ];
 
 function renderVoca(){
