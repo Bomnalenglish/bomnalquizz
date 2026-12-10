@@ -117,7 +117,7 @@
   }
 
   /* ── 전체 불러오기 (세션 안에서 재사용) ── */
-  var _p = null;
+  var _p = null, _pn = null;      // 받아 둔 기록 + 그게 누구 것인지
   function load(force) {
     var n = who();
     if (!n) return Promise.resolve([]);
@@ -132,7 +132,8 @@
         }
       } catch (e) {}
     }
-    if (_p && !force) return _p;
+    if (_p && !force && _pn === n) return _p;   // 패드를 같이 쓰면 사람이 바뀐다
+    _pn = n;
     _p = Promise.all([ask('studentName', n), ask('name', n)]).then(function (two) {
       var all = two[0].concat(two[1]), seen = {}, out = [], i, r;
       for (i = 0; i < all.length; i++) {
@@ -206,5 +207,18 @@
     });
   }
 
-  window.BN_PROGRESS = { load: load, days: days, files: files, who: who };
+  /* 로그인·로그아웃 때 불러서 앞사람 기록을 지운다 */
+  function reset() {
+    _p = null; _pn = null;
+    try {
+      var k, kill = [];
+      for (k = 0; k < sessionStorage.length; k++) {
+        var key = sessionStorage.key(k);
+        if (key && key.indexOf('bnprog:') === 0) kill.push(key);
+      }
+      for (k = 0; k < kill.length; k++) sessionStorage.removeItem(kill[k]);
+    } catch (e) {}
+    try { if (window.BN_POINTS && BN_POINTS.reset) BN_POINTS.reset(); } catch (e) {}
+  }
+  window.BN_PROGRESS = { load: load, days: days, files: files, who: who, reset: reset };
 })();

@@ -198,8 +198,8 @@ main { max-width: 960px; margin: 0 auto; padding: 36px 20px 80px; }
 footer { text-align: center; padding: 28px; color: #aabbc8; font-size: .8rem; font-family: "Gowun Dodum", serif; }
 @media(max-width:480px){ .school-grid{grid-template-columns:1fr 1fr} .cards{grid-template-columns:1fr 1fr} .school-picker{grid-template-columns:1fr 1fr} }
 </style>
-<script src="bn_progress.js?v=2"></script>
-<script src="bn_points.js?v=2"></script>
+<script src="bn_progress.js?v=3"></script>
+<script src="bn_points.js?v=3"></script>
 </head>
 <body>
 <header>
@@ -1358,6 +1358,7 @@ function submitSchool() {
   // 등록된 학교(초등5 등)를 카드 이름으로 덮어쓰면 기록이 엉뚱한 학교로 남는다.
   const byCode = !!localStorage.getItem("bn_id");
   if (!byCode) studentSchool = pickedSchool;
+  try{ if(window.BN_PROGRESS && BN_PROGRESS.reset) BN_PROGRESS.reset(); }catch(e){}   // 앞사람 기록 비우기
   sessionStorage.setItem("bn_name", studentName);
   sessionStorage.setItem("bn_auth", "1");
   localStorage.setItem("bn_name", studentName);
@@ -2795,6 +2796,7 @@ function goHome() {
 }
 function doLogout() {
   ["bn_name","bn_school","bn_auth","bn_id","bn_at","bn_lv"].forEach(k=>{sessionStorage.removeItem(k);localStorage.removeItem(k);});
+  try{ if(window.BN_PROGRESS && BN_PROGRESS.reset) BN_PROGRESS.reset(); }catch(e){}   // 앞사람 기록 비우기(공용 패드)
   studentName = ""; studentSchool = "";
   var ni=document.getElementById("nameInput"); if(ni) ni.value="";
   var ci=document.getElementById("codeInput"); if(ci) ci.value="";
@@ -2845,6 +2847,7 @@ function _afterLookup(stu, code, err){
   localStorage.setItem("bn_id", stu.code);
   localStorage.setItem("bn_auth", "1");
   localStorage.setItem("bn_at", String(Date.now()));   // 공용 패드: 일정 시간 뒤 자동 로그아웃
+  try{ if(window.BN_PROGRESS && BN_PROGRESS.reset) BN_PROGRESS.reset(); }catch(e){}   // 앞사람 기록 비우기
   if (window._logAccess) window._logAccess({ type:"login", name:stu.name, school:stu.school, code:stu.code, via:"code" });
   // 학교 카드 + 봄날 보카 + Listening + 모의고사 + 부교재가 모두 있는 picker로 진입
   // (수동 입력 흐름과 동일하게 screen-pick 사용)

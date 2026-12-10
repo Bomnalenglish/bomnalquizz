@@ -45,9 +45,12 @@
   }
 
   /* ── 포인트 계산 ── */
-  var _p = null;
+  var _p = null, _pn = null;
+  function reset() { _p = null; _pn = null; }
   function get(force) {
-    if (_p && !force) return _p;
+    var _n = who();
+    if (_p && !force && _pn === _n) return _p;
+    _pn = _n;
     if (!window.BN_PROGRESS) return Promise.resolve(empty());
     // 방금 끝낸 학습이 바로 도장으로 보이도록, 화면을 열 때는 새로 받아 온다
     _p = BN_PROGRESS.load(true).then(function (rows) {
@@ -191,5 +194,5 @@
     });
   }
 
-  window.BN_POINTS = { get: get, render: render, PER: PER, PER_STAMP: PER_STAMP, BOARD: BOARD };
+  window.BN_POINTS = { get: get, render: render, reset: reset, PER: PER, PER_STAMP: PER_STAMP, BOARD: BOARD };
 })();
