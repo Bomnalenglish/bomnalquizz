@@ -126,6 +126,11 @@ header{background:linear-gradient(135deg,#ffe3ef,#e5f1ff);padding:30px 24px 24px
 .round-badge{position:absolute;top:14px;left:16px;font-size:.72rem;background:#fff0c9;color:#e08e00;padding:3px 12px;border-radius:20px;font-weight:800;font-family:'Jua',sans-serif;}
 .word-en{font-size:2.6rem;font-weight:800;color:var(--ink);letter-spacing:-1px;margin-bottom:16px;font-family:'Jua',sans-serif;}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px;}
+.type-hint{font-size:.9rem;color:#9a8f82;letter-spacing:.22em;margin:2px 0 10px;font-weight:700;}
+.type-box{width:100%;padding:16px;border:2px solid #ffd0e0;border-radius:16px;font-size:1.25rem;
+  text-align:center;font-family:inherit;outline:none;background:#fff;}
+.type-box:focus{border-color:#ff8fb1;box-shadow:0 0 0 4px rgba(255,143,177,.15);}
+.type-tip{font-size:.82rem;color:#a89c8e;margin-top:8px;}
 .choice-btn{background:#fff;border:2.5px solid var(--bdr);border-radius:18px;padding:17px 14px;font-size:1rem;font-family:'Noto Sans KR',sans-serif;cursor:pointer;transition:all .15s;text-align:center;line-height:1.4;color:var(--ink);font-weight:700;}
 .choice-btn:hover:not(:disabled){border-color:var(--primary);background:#fff3f8;transform:translateY(-2px);}
 .choice-btn.correct{border-color:var(--green);background:#e2f7ef;color:var(--green);}
@@ -1826,13 +1831,13 @@ function loadWord(){
   document.getElementById('progressText').textContent=(currentIdx+1)+' / '+total;
   document.getElementById('roundBadge').textContent=round+'라운드';
   document.getElementById('quizStageTag').textContent=round===1?'STEP 2 · 4지선다 퀴즈':'STEP 3 · 오답 반복 ('+round+'라운드)';
-  document.getElementById('wordEn').textContent=currentWord.en;
+  document.getElementById('wordEn').textContent = isTypeRound() ? currentWord.ko : currentWord.en;
   document.getElementById('feedback').textContent=''; document.getElementById('feedback').className='feedback';
   document.getElementById('nextBtn').classList.remove('show');
   document.getElementById('confirmBtn').classList.remove('show');
   selectedBtn=null;
-  buildChoices();
-  setTimeout(speakWord,300);
+  if(isTypeRound()) buildTyping(); else buildChoices();
+  setTimeout(function(){ if(!isTypeRound()) speakWord(); },300);
 }
 function speakWord(){
   if(quizAudio){ try{ quizAudio.stop(); }catch(e){} quizAudio=null; }
@@ -1843,6 +1848,7 @@ function speakWord(){
 // 정답은 id로 판정, 보기는 뜻(ko) 중복 없이
 function buildChoices(){
   const container=document.getElementById('choices');
+  container.style.display='';           // 다시 보기 단추 배치로
   container.innerHTML='';
   const pool=[]; const seen=new Set([currentWord.ko]);
   for(const w of shuffle(WORDS.filter(w=>w.id!==currentWord.id))){
@@ -1866,7 +1872,51 @@ function selectChoice(btn,isCorrect){
   document.getElementById('confirmBtn').classList.add('show');
 }
 // 확인 버튼 → 채점 확정
+/* ── 오답 라운드는 찍기가 안 되게 '영어로 직접 쓰기' ── */
+function isTypeRound(){ return round > 1; }
+function normWord(s){
+  return String(s||'').toLowerCase().replace(/[.,!?]/g,'').replace(/\s+/g,' ').trim();
+}
+function buildTyping(){
+  var c = document.getElementById('choices');
+  c.style.display = 'block';            // 보기 단추용 2칸 배치를 한 줄짜리로
+  var en = String(currentWord.en||'');
+  var hint = en.replace(/[A-Za-z]/g,'_').split('').join(' ');
+  c.innerHTML = '<div class="type-hint">' + hint + '</div>'
+    + '<input class="type-box" id="typeBox" type="text" autocomplete="off" autocorrect="off"'
+    + ' autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="영어로 써 보세요">'
+    + '<div class="type-tip">뜻을 보고 영어 단어를 직접 써요 · 🔊 를 누르면 소리로 들려줘요</div>';
+  var box = document.getElementById('typeBox');
+  box.oninput = function(){
+    document.getElementById('confirmBtn').classList.toggle('show', box.value.trim().length > 0);
+  };
+  box.onkeydown = function(e){ if(e.key === 'Enter'){ e.preventDefault(); confirmAnswer(); } };
+  try{ setTimeout(function(){ box.focus(); }, 150); }catch(e){}
+}
+function confirmTyped(){
+  if(answered) return;
+  var box = document.getElementById('typeBox');
+  if(!box || !box.value.trim()) return;
+  answered = true; answeredCount++;
+  document.getElementById('confirmBtn').classList.remove('show');
+  box.disabled = true;
+  var ok = normWord(box.value) === normWord(currentWord.en);
+  var fb = document.getElementById('feedback');
+  if(ok){
+    box.style.borderColor = '#7bc67b';
+    fb.textContent = '✅ 정답! ' + currentWord.en;
+    fb.className = 'feedback ok';
+  } else {
+    box.style.borderColor = '#ff8a8a';
+    fb.textContent = '❌ 내 답: ' + box.value.trim() + ' / 정답: ' + currentWord.en;
+    fb.className = 'feedback bad';
+    if(!wrongWords.find(function(w){ return w.id === currentWord.id; })) wrongWords.push(currentWord);
+    if(!allWrong.find(function(w){ return w.id === currentWord.id; })) allWrong.push(currentWord);
+  }
+  document.getElementById('nextBtn').classList.add('show');
+}
 function confirmAnswer(){
+  if(isTypeRound()) return confirmTyped();
   if(answered||!selectedBtn) return; answered=true;
   answeredCount++;
   document.getElementById('confirmBtn').classList.remove('show');
