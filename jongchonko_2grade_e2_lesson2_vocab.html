@@ -125,6 +125,15 @@ header{background:linear-gradient(135deg,#ffe3ef,#e5f1ff);padding:30px 24px 24px
 .round-badge{position:absolute;top:14px;left:16px;font-size:.72rem;background:#fff0c9;color:#e08e00;padding:3px 12px;border-radius:20px;font-weight:800;font-family:'Jua',sans-serif;}
 .word-en{font-size:2.6rem;font-weight:800;color:var(--ink);letter-spacing:-1px;margin-bottom:16px;font-family:'Jua',sans-serif;}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px;}
+.memo-head{font-size:1.02rem;font-weight:800;color:#c2185b;margin:16px 0 4px;}
+.memo-head span{display:block;font-size:.82rem;font-weight:700;color:#8d8278;margin-top:3px;}
+.memo-list{max-height:240px;overflow-y:auto;background:#fff7fa;border:2px solid #ffd0e0;border-radius:16px;
+  padding:10px 12px;margin:8px 0 14px;text-align:left;}
+.memo-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+  padding:7px 2px;border-bottom:1px dashed #ffe0ea;}
+.memo-row:last-child{border-bottom:none;}
+.memo-row b{font-size:1.06rem;color:#2a2a2a;letter-spacing:.01em;}
+.memo-row span{font-size:.86rem;color:#7a7066;text-align:right;}
 .type-hint{font-size:.9rem;color:#9a8f82;letter-spacing:.22em;margin:2px 0 10px;font-weight:700;}
 .type-box{width:100%;padding:16px;border:2px solid #ffd0e0;border-radius:16px;font-size:1.25rem;
   text-align:center;font-family:inherit;outline:none;background:#fff;}
@@ -263,7 +272,8 @@ footer{text-align:center;padding:24px;color:#d9b8c8;font-size:.78rem;font-family
     <div class="round-sub" id="roundSub"></div>
     <div class="score-big" id="roundScore"></div>
     <div class="score-label" id="roundScoreLabel"></div>
-    <button class="retry-btn" onclick="startRetry()">오답 다시 풀기 🔄</button>
+    <div id="memoBox"></div>
+    <button class="retry-btn" onclick="startRetry()">오답 재평가 시작하기 ✍️</button>
     <button class="done-btn" onclick="finishEarly()">완료하기</button>
   </div>
 </div>
@@ -923,10 +933,24 @@ function showRoundResult(){
   document.getElementById('roundTitle').textContent=round+'라운드 완료!';
   document.getElementById('roundScore').textContent=correct+' / '+queue.length;
   document.getElementById('roundScoreLabel').textContent=pct+'점 · 오답 '+wrongWords.length+'개';
-  document.getElementById('roundSub').textContent='오답 '+wrongWords.length+'개가 남았어요.\n다시 풀어서 완벽하게! 💪';
+  document.getElementById('roundSub').textContent='오답 '+wrongWords.length+'개 · 다음은 스펠을 직접 쓰는 단계예요';
+  showMemoList();
   showScreen('screen-round');
   saveResult(false);
   quizActive=false;
+}
+/* ── 스펠 쓰기 전에 틀린 단어를 외우고 가게 ── */
+function _esc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function showMemoList(){
+  var box = document.getElementById('memoBox');
+  if(!box) return;
+  box.innerHTML = '<div class="memo-head">📣 암기하세요!'
+    + '<span>2차 오답은 스펠 쓰기예요 — 철자를 눈에 담아 두세요</span></div>'
+    + '<div class="memo-list">'
+    + wrongWords.map(function(w){
+        return '<div class="memo-row"><b>' + _esc(w.en) + '</b><span>' + _esc(w.ko) + '</span></div>';
+      }).join('')
+    + '</div>';
 }
 // 오답만 다음 라운드로
 function startRetry(){
