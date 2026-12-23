@@ -1587,9 +1587,24 @@ function isTypeRound(){ return round > 1; }
 function normWord(s){
   return String(s||'').toLowerCase().replace(/[.,!?]/g,'').replace(/\s+/g,' ').trim();
 }
+/* 쓰기 중 '뒤로' 를 누르면 키보드만 닫히게 — 페이지가 통째로 빠져나가 '튕기는' 것을 막는다 */
+var _backGuard = false;
+function armBackGuard(){
+  if(_backGuard) return;
+  _backGuard = true;
+  try{ history.pushState({bnType:1}, ''); }catch(e){}
+  window.addEventListener('popstate', function(){
+    var box = document.getElementById('typeBox');
+    if(box){                                   // 아직 쓰기 단계면 머무른다
+      try{ box.blur(); }catch(e){}
+      try{ history.pushState({bnType:1}, ''); }catch(e){}
+    }
+  });
+}
 function buildTyping(){
   var c = document.getElementById('choices');
   c.style.display = 'block';            // 보기 단추용 2칸 배치를 한 줄짜리로
+  armBackGuard();
   var en = String(currentWord.en||'');
   var hint = en.replace(/[A-Za-z]/g,'_').split('').join(' ');
   c.innerHTML = '<div class="type-hint">' + hint + '</div>'
@@ -1601,7 +1616,13 @@ function buildTyping(){
     document.getElementById('confirmBtn').classList.toggle('show', box.value.trim().length > 0);
   };
   box.onkeydown = function(e){ if(e.key === 'Enter'){ e.preventDefault(); confirmAnswer(); } };
-  try{ setTimeout(function(){ box.focus(); }, 150); }catch(e){}
+  // 키보드가 올라와도 입력칸이 가리지 않게
+  box.onfocus = function(){
+    setTimeout(function(){
+      try{ box.scrollIntoView({block:'center', behavior:'smooth'}); }catch(e){}
+    }, 320);
+  };
+  try{ setTimeout(function(){ box.focus(); }, 250); }catch(e){}
 }
 function confirmTyped(){
   if(answered) return;
